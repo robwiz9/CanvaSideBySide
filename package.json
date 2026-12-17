@@ -1,6 +1,6 @@
 {
   "name": "canva-side-by-side",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Chrome and Firefox extension that lays Canva design pages out in editable columns, with an optional seamless carousel mode.",
   "type": "module",
@@ -15,9 +15,12 @@
   },
   "devDependencies": {
     "@types/chrome": "^0.0.287",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.2",
     "fflate": "^0.8.4",
     "typescript": "^5.7.3",
-    "vitest": "^3.0.5"
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }

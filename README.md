@@ -23,7 +23,7 @@ A Chrome and Firefox extension that lays Canva design pages out in editable colu
 
 Requirements: Node.js 20+ and npm.
 
-```powershell
+```shell
 npm install
 npm run build        # emits dist/chrome and dist/firefox
 npm run package      # optional: also emits artifacts/*.zip
@@ -31,7 +31,7 @@ npm run package      # optional: also emits artifacts/*.zip
 
 ### Chrome (desktop)
 
-1. Run `npm run build` (or `npm run package` and unzip `artifacts/canva-side-by-side-chrome-0.1.0.zip`).
+1. Run `npm run build` (or `npm run package` and unzip `artifacts/canva-side-by-side-chrome-0.1.1.zip`).
 2. Open `chrome://extensions`, enable **Developer mode**.
 3. Click **Load unpacked** and select `dist/chrome`.
 4. Open or reload a Canva design editor tab (`https://www.canva.com/design/.../edit`).
@@ -45,6 +45,49 @@ npm run package      # optional: also emits artifacts/*.zip
 4. Open or reload a Canva design editor tab.
 
 The Firefox build passes `web-ext lint`. Temporary add-ons are removed when Firefox closes; permanent installation requires signing through addons.mozilla.org. The manifest targets desktop Firefox 140+ (required for the no-data-collection declaration) and Firefox for Android 142+.
+
+## Firefox add-on (AMO) review notes
+
+### Source and build tools
+
+When submitting for AMO review, the extension uses **one bundler** and one asset-generation script. Nothing is minified or obfuscated.
+
+| AMO question | Applies? | Details |
+| --- | --- | --- |
+| Code generator or minifiers | **No** | No code generation or minification. `scripts/build.mjs` calls esbuild with `minify: false`, no source maps, and no legal-comment rewriting. |
+| Tools that merge multiple files into one (e.g. webpack) | **Yes** | **esbuild** bundles our own TypeScript modules from `src/content/*.ts` into `dist/firefox/content.js` (IIFE; JS syntax target Firefox 121 / Chrome 120, while the manifest requires Firefox 140+). All bundled code is first-party; there are no runtime dependencies. |
+| Web templating engines (HTML or CSS) | **No** | `src/content/content.css`, `src/manifests/firefox.json`, and `src/content/ui.ts` are hand-written. The control's DOM is built with `document.createElement` / `createElementNS`; its Shadow DOM CSS is a hand-written string constant in `ui.ts`. |
+| Any other tool that processes code or files and outputs files included in the extension | **Partially — disclose** | `scripts/make-icons.mjs` is our own Node script that draws and PNG-encodes the four static files in `assets/icons/` (`icon16.png`, `icon32.png`, `icon48.png`, `icon128.png`); these are image assets, not executable code. `scripts/package.mjs` (fflate, dev-only) only zips the built folders into `artifacts/*.zip` and contributes nothing to the extension runtime. |
+
+If the form requires checkboxes only, select the **bundler** option and mention `esbuild`; in any free-text field, also disclose the icon generator so the reviewer has the full picture.
+
+### Reproducible build for reviewers
+
+From the repository root with Node.js 20+ and npm:
+
+```powershell
+npm ci
+npm run build
+# -> dist/firefox/manifest.json, content.js, content.css, icons/icon*.png
+
+npm run package
+# -> artifacts/canva-side-by-side-firefox-0.1.1.zip (ready for AMO upload)
+```
+
+- `package-lock.json` pins esbuild and the other dev dependencies.
+- `src/content/index.ts` is the content-script entry point; esbuild bundles its imports (`discovery.ts`, `layout.ts`, `controller.ts`, `settings.ts`, `ui.ts`, `uiAnchor.ts`) into `content.js`.
+- `content.css` and `manifest.json` are copied verbatim from `src/content/content.css` and `src/manifests/firefox.json`.
+- `npm run icons` regenerates `assets/icons/*.png` deterministically using only Node's built-in `zlib`.
+- Apart from `npm ci` installing the pinned npm dev dependencies, the build does not download or fetch any code or resources. The extension downloads nothing at runtime.
+
+**Source archive contents for AMO:** include `package.json`, `package-lock.json`, `tsconfig.json`, `README.md`, `src/`, `scripts/`, `assets/`, and `tests/`. Exclude `node_modules/`, `dist/`, and `artifacts/`.
+
+### Permissions and data handling
+
+- Manifest V3, desktop Firefox 140+ (`data_collection_permissions.required = ["none"]`).
+- Only the `storage` permission is requested; content scripts match `https://*.canva.com/design/*`.
+- No background script, no separately declared `host_permissions` (only the content-script match pattern `https://*.canva.com/design/*`), no remote code, no `eval`, no network requests, and no analytics or data collection.
+- Settings live in `browser.storage.sync` (mode, Seamless, Auto lock/count, Offset). No design content is read into extension storage or transmitted anywhere.
 
 ## Using the control
 
@@ -79,7 +122,7 @@ The content script is injected through the manifest CSS/JS declarations (not dyn
 
 ## Development
 
-```powershell
+```shell
 npm run typecheck    # tsc --noEmit
 npm test             # vitest: layout math + settings normalization
 npm run build        # esbuild -> dist/chrome, dist/firefox
@@ -109,7 +152,7 @@ Recent branded Chrome builds ignore `--load-extension` unless using Chrome for T
 
 ### Firefox lint
 
-```powershell
+```shell
 npx web-ext lint --source-dir dist/firefox --output text
 ```
 
