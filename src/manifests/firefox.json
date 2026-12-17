@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Canva Side by Side",
+  "version": "0.1.0",
+  "description": "Arrange Canva pages in editable columns, with a seamless carousel mode.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "canva-side-by-side@local.extension",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
+  },
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "Canva Side by Side"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.canva.com/design/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

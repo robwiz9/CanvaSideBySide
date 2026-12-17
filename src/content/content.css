@@ -1,0 +1,166 @@
+/*
+ * Canva Side by Side — layout rules.
+ *
+ * Active only while <html> carries data-canva-sbs-mode. Every selector is anchored on
+ * extension-owned attributes written by src/content/discovery.ts, never on Canva class hashes.
+ */
+
+/* ------------------------------------------------------------------------- */
+/* Page-list ancestor chain: release Canva's vertically sized boxes.          */
+/* ------------------------------------------------------------------------- */
+html[data-canva-sbs-mode] [data-canva-sbs~="stretch"] {
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  /* Let flex wrappers grow to the canvas width so a narrower grid can center via justify-content;
+     min-width:auto still lets overflowing grids widen the scroller. */
+  flex: 1 1 auto !important;
+}
+
+html[data-canva-sbs-mode] [data-canva-sbs~="padded"] {
+  box-sizing: border-box !important;
+  padding-left: var(--canva-sbs-pad-x, 24px) !important;
+  padding-right: var(--canva-sbs-pad-x, 24px) !important;
+}
+
+/* ------------------------------------------------------------------------- */
+/* The grid.                                                                  */
+/* ------------------------------------------------------------------------- */
+html[data-canva-sbs-mode] [data-canva-sbs~="pages"] {
+  display: grid !important;
+  grid-template-columns: repeat(var(--canva-sbs-cols, 2), var(--canva-sbs-page-w, auto)) !important;
+  column-gap: var(--canva-sbs-col-gap, 24px) !important;
+  row-gap: 32px !important;
+  grid-auto-flow: row !important;
+  align-items: start !important;
+  align-content: start !important;
+  justify-content: center !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+/* Offset columns: start page 1 at grid line X+1 (X leading empty cells). Auto-placement then
+   continues row-major, so a lone cover page is followed by full rows of spreads. */
+html[data-canva-sbs-mode] [data-canva-sbs~="pages"] > [data-canva-sbs~="page"]:first-child {
+  grid-column-start: var(--canva-sbs-first-col, 1) !important;
+}
+
+html[data-canva-sbs-mode][data-canva-sbs-align="start"] [data-canva-sbs~="pages"] {
+  justify-content: start !important;
+}
+
+html[data-canva-sbs-mode] [data-canva-sbs~="page"] {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Seamless carousel mode: headers vanish, rows keep their vertical gap.      */
+/* ------------------------------------------------------------------------- */
+html[data-canva-sbs-mode][data-canva-sbs-seamless="true"] [data-canva-sbs-part~="page-header"] {
+  display: none !important;
+}
+
+/* Canva's artboard frame casts a wide drop shadow. With zero column gap that shadow spills onto the
+   neighbouring page and creates a dark gradient/edge at every seamless boundary, so remove it. */
+html[data-canva-sbs-mode][data-canva-sbs-seamless="true"] [data-canva-sbs-part~="page-frame"] {
+  box-shadow: none !important;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Compact page headers on narrow pages (non-seamless grids).                 */
+/* Canonical layout is: [label group][spacer][7 action buttons].              */
+/* ------------------------------------------------------------------------- */
+html[data-canva-sbs-mode]:is(
+    [data-canva-sbs-density="compact"],
+    [data-canva-sbs-density="tiny"],
+    [data-canva-sbs-density="micro"]
+  )
+  [data-canva-sbs-part~="page-label-group"] {
+  display: flex !important;
+  align-items: center !important;
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+html[data-canva-sbs-mode]:is(
+    [data-canva-sbs-density="compact"],
+    [data-canva-sbs-density="tiny"],
+    [data-canva-sbs-density="micro"]
+  )
+  [data-canva-sbs-part~="page-title"] {
+  display: none !important;
+}
+
+html[data-canva-sbs-mode]:is(
+    [data-canva-sbs-density="compact"],
+    [data-canva-sbs-density="tiny"],
+    [data-canva-sbs-density="micro"]
+  )
+  [data-canva-sbs-part~="page-label"] {
+  display: block !important;
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+html[data-canva-sbs-mode]:is(
+    [data-canva-sbs-density="compact"],
+    [data-canva-sbs-density="tiny"],
+    [data-canva-sbs-density="micro"]
+  )
+  [data-canva-sbs-part~="toolbar-spacer"] {
+  flex: 0 1 6px !important;
+  min-width: 0 !important;
+}
+
+html[data-canva-sbs-mode]:is(
+    [data-canva-sbs-density="compact"],
+    [data-canva-sbs-density="tiny"],
+    [data-canva-sbs-density="micro"]
+  )
+  [data-canva-sbs-part~="toolbar-button"] {
+  flex-shrink: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* Tiny pages: keep reorder, duplicate, delete and add; hide secondary actions. */
+html[data-canva-sbs-mode]:is(
+    [data-canva-sbs-density="tiny"],
+    [data-canva-sbs-density="micro"]
+  )
+  [data-canva-sbs-part~="page-label-group"],
+html[data-canva-sbs-mode]:is(
+    [data-canva-sbs-density="tiny"],
+    [data-canva-sbs-density="micro"]
+  )
+  [data-canva-sbs-part~="toolbar-spacer"],
+html[data-canva-sbs-mode]:is(
+    [data-canva-sbs-density="tiny"],
+    [data-canva-sbs-density="micro"]
+  )
+  [data-canva-sbs-btn="2"],
+html[data-canva-sbs-mode]:is(
+    [data-canva-sbs-density="tiny"],
+    [data-canva-sbs-density="micro"]
+  )
+  [data-canva-sbs-btn="3"] {
+  display: none !important;
+}
+
+/* Micro pages: only duplicate, delete and add remain. */
+html[data-canva-sbs-mode][data-canva-sbs-density="micro"] [data-canva-sbs-btn="0"],
+html[data-canva-sbs-mode][data-canva-sbs-density="micro"] [data-canva-sbs-btn="1"] {
+  display: none !important;
+}

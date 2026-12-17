@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock Canva editor</title>
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; font-family: "Segoe UI", sans-serif; background: #f3f4f7; color: #111827; }
+  #shell { height: 100vh; display: flex; flex-direction: column; }
+  #top { height: 57px; flex: none; background: linear-gradient(90deg, #00c4cc, #6d5efc); color: white; display: flex; align-items: center; padding: 0 20px; font-weight: 600; }
+  #middle { flex: 1; min-height: 0; display: flex; position: relative; }
+  #rail { width: 72px; flex: none; background: #fff; border-right: 1px solid #e5e7eb; padding-top: 20px; box-sizing: border-box; }
+  #panel { width: 361px; flex: none; background: #fff; border-right: 1px solid #e5e7eb; box-sizing: border-box; padding: 16px; }
+  #panel[hidden] { display: none; }
+  #stage { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  #main { flex: 1; min-height: 0; display: flex; }
+  #scroll { flex: 1; min-height: 0; overflow: auto; position: relative; }
+  #spacer { position: relative; }
+  #portal { position: absolute; top: 0; left: 0; right: 0; display: grid; pointer-events: none; }
+  #content { position: relative; display: flex; }
+  #centerRow { display: flex; justify-content: center; padding-top: 48px; flex: 1 1 auto; box-sizing: border-box; }
+  #padded { padding: 8px 24px 16px; box-sizing: border-box; }
+  #pagesWrap { position: relative; }
+  #pages { position: relative; z-index: 0; }
+  .page { display: flex; flex-direction: column; box-sizing: border-box; padding-bottom: 24px; position: relative; }
+  .header { position: relative; box-sizing: border-box; }
+  .toolbar { display: flex; align-items: center; height: 28px; margin-bottom: 4px; }
+  .labelGroup { display: contents; }
+  .pageLabel { white-space: nowrap; font-size: 13px; font-weight: 600; }
+  .titleWrap { display: inline-block; position: relative; width: 140px; height: 20px; margin-left: 4px; }
+  .titleWrap input { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; font: inherit; font-size: 12px; color: #4b5563; }
+  .spacer { flex: 1 0 0%; height: 0; }
+  .toolBtn { width: 28px; height: 28px; margin-left: 8px; padding: 0; border: 0; background: transparent; border-radius: 6px; color: #4b5563; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .toolBtn:hover { background: #eef0f3; }
+  .stage { position: relative; display: flex; }
+  .pageFrame { position: relative; width: 100%; height: 100%; overflow: hidden; box-shadow: 0 4px 32px -14px rgba(64, 87, 109, 0.3); }
+  .canvasApp { position: relative; width: 1px; height: 1px; }
+  .artboard { position: absolute; inset: 0; border-radius: 2px; background: #fff; }
+  .artboard h2 { margin: 24px; font-size: 22px; }
+  #addPage { margin: 8px auto 0; height: 44px; padding: 0 18px; border: 1px solid #cfd3da; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; display: block; }
+  footer { height: 40px; flex: none; background: #f3f4f7; position: relative; z-index: 1; }
+  .footerInner { height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; box-sizing: border-box; position: relative; }
+  .footerGroup { display: flex; align-items: center; height: 32px; }
+  .footerBtn { height: 32px; padding: 0 10px; border: 0; background: transparent; border-radius: 6px; font: inherit; font-size: 13px; color: #111827; cursor: pointer; }
+  .footerBtn:hover { background: #e8eaee; }
+  .zoomGroup { display: flex; align-items: center; width: 162px; height: 40px; padding: 0 2px; box-sizing: border-box; }
+  .zoomGroup input { width: 160px; height: 40px; margin: 0; }
+</style>
+</head>
+<body>
+<div id="shell">
+  <div id="top">Canva Side by Side mock editor</div>
+  <div id="middle">
+    <aside id="rail">
+      <button id="togglePanel" type="button" title="Toggle mock sidebar" style="margin: 16px auto; display: block;">☰</button>
+    </aside>
+    <div id="panel" hidden>Mock sidebar panel (shrinks the canvas when shown).</div>
+    <div id="stage">
+      <main id="main">
+        <div id="scroll" tabindex="-1">
+          <div id="spacer">
+            <div id="portal">
+              <div id="content">
+                <div id="centerRow">
+                  <div id="padded">
+                    <div id="pagesWrap">
+                      <div id="pages"></div>
+                      <div id="addPageWrap"><button id="addPage" type="button">+ Add page</button></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+      <footer>
+        <div class="footerInner">
+          <div class="footerGroup" id="footerLeft">
+            <button class="footerBtn" type="button">Notes</button>
+            <button class="footerBtn" type="button">Timer</button>
+          </div>
+          <div class="footerGroup" id="footerRight">
+            <div class="zoomGroup"><input id="zoom" type="range" min="-2.303585" max="1.609438" step="0.001" value="-0.494" aria-label="Zoom"></div>
+            <button class="footerBtn" id="zoomLabel" type="button">61 %</button>
+            <button class="footerBtn" type="button">Pages</button>
+            <button class="footerBtn" type="button">1/5</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<script>
+  const PAGE_COUNT = 5;
+  const BASE_WIDTH = 793.7;
+  const BASE_HEIGHT = 1122.52;
+  const pages = document.getElementById('pages');
+  const zoomInput = document.getElementById('zoom');
+  const zoomLabel = document.getElementById('zoomLabel');
+
+  for (let i = 1; i <= PAGE_COUNT; i += 1) {
+    const page = document.createElement('div');
+    page.className = 'page';
+    page.innerHTML = `
+      <div class="header">
+        <div class="toolbar" role="group" aria-label="Page controls">
+          <div class="labelGroup">
+            <div class="pageLabel">Page ${i} -&nbsp;</div>
+            <div class="titleWrap"><input type="text" aria-label="Page title" value="Add page title" maxlength="255"></div>
+          </div>
+          <div class="spacer"></div>
+          ${['↑', '↓', '◐', '▢', '⧉', '🗑', '+'].map((symbol) => `<div class="toolBtnWrap"><button class="toolBtn" type="button" aria-label="Page action">${symbol}</button></div>`).join('')}
+        </div>
+      </div>
+      <div class="stage">
+        <div class="pageFrame">
+          <div role="application" aria-label="Canvas content" class="canvasApp">
+            <div class="artboard" style="display:flex; align-items:flex-end; justify-content:center; background: hsl(${i * 55}, 70%, 88%);">
+              <h2 style="color: hsl(${i * 55}, 45%, 28%);">Page ${i}</h2>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    pages.appendChild(page);
+  }
+  // A decoy role="application" on a form control, like Canva's hidden focus input.
+  const decoy = document.createElement('input');
+  decoy.setAttribute('role', 'application');
+  decoy.style.cssText = 'position:absolute; width:1px; height:1px; opacity:0;';
+  document.body.appendChild(decoy);
+
+  function applyZoom() {
+    const zoom = Math.exp(Number(zoomInput.value));
+    const width = BASE_WIDTH * zoom;
+    const height = BASE_HEIGHT * zoom;
+    zoomLabel.textContent = `${Math.round(zoom * 100)} %`;
+    for (const page of pages.children) {
+      page.style.width = `${width}px`;
+      page.querySelector('.header').style.width = `${width}px`;
+      const stage = page.querySelector('.stage');
+      stage.style.width = `${width}px`;
+      stage.style.height = `${height}px`;
+      const artboard = page.querySelector('.artboard');
+      artboard.style.width = `${width}px`;
+      artboard.style.height = `${height}px`;
+    }
+  }
+  zoomInput.addEventListener('input', applyZoom);
+  zoomInput.addEventListener('change', applyZoom);
+  applyZoom();
+
+  // Optional mock sidebar (the real Canva sidebar shrinks the canvas the same way).
+  const panel = document.getElementById('panel');
+  document.getElementById('togglePanel').addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+  });
+
+  // Keep some harmless DOM churn so MutationObserver-driven re-discovery gets exercised.
+  setInterval(() => {
+    document.getElementById('zoomLabel').dataset.tick = String(Date.now());
+  }, 750);
+</script>
+</body>
+</html>
