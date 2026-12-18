@@ -50,7 +50,7 @@ The Firefox build passes `web-ext lint`. Temporary add-ons are removed when Fire
 
 ### Source and build tools
 
-When submitting for AMO review, the extension uses **one bundler** and one asset-generation script. Nothing is minified or obfuscated.
+The extension uses **one bundler** and one asset-generation script. Nothing is minified or obfuscated.
 
 | AMO question | Applies? | Details |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ If the form requires checkboxes only, select the **bundler** option and mention 
 
 From the repository root with Node.js 20+ and npm:
 
-```powershell
+```shell
 npm ci
 npm run build
 # -> dist/firefox/manifest.json, content.js, content.css, icons/icon*.png
@@ -88,6 +88,60 @@ npm run package
 - Only the `storage` permission is requested; content scripts match `https://*.canva.com/design/*`.
 - No background script, no separately declared `host_permissions` (only the content-script match pattern `https://*.canva.com/design/*`), no remote code, no `eval`, no network requests, and no analytics or data collection.
 - Settings live in `browser.storage.sync` (mode, Seamless, Auto lock/count, Offset). No design content is read into extension storage or transmitted anywhere.
+
+## Chrome Web Store review notes
+
+### Permissions and host access
+
+`src/manifests/chrome.json` uses only a content script and the `storage` permission:
+
+```json
+"permissions": ["storage"],
+"content_scripts": [
+  {
+    "matches": ["https://*.canva.com/design/*"],
+    "js": ["content.js"],
+    "css": ["content.css"],
+    "run_at": "document_idle"
+  }
+]
+```
+
+- **Host access:** the content script loads only on Canva design URLs matching `/design/*`; it does not run on the Canva home page, templates, account pages, or any other website.
+- **No `host_permissions` key:** host access comes solely from the content-script match pattern above.
+- **`storage`:** remembers display preferences (column mode, Seamless, Auto lock/count and Offset) in `chrome.storage.sync`.
+- **No other permissions:** no background/service worker, no tabs, cookies, webRequest, scripting, downloads or identity permissions.
+- **No remote code, `eval`, analytics, tracking, or network requests.**
+
+### Chrome Web Store review
+
+**Single purpose**
+
+> Arrange pages in the open Canva design in editable side-by-side columns with optional seamless layout and page offset.
+
+**Host permission justification**
+
+> Canva Side by Side only operates inside Canva design editor pages (`https://*.canva.com/design/*`). Its single purpose is to lay out the pages of the design the user already has open as editable side-by-side columns, with an optional seamless carousel view. On those pages the content script detects the editor’s page list, footer and zoom slider so it can apply local CSS layout rules and, in fixed 2-column mode only, use Canva’s own zoom control to fit two pages. It does not run on any other website. It does not collect, store, transmit or sell design content, browsing data or personal information, and makes no network requests. The only data persisted are the user’s display preferences (column mode, Seamless, Auto lock/count and Offset) in `chrome.storage.sync`.
+
+**`storage` permission justification**
+
+> Persists the user’s layout preferences (column mode, Seamless, Auto column lock/count and Offset) using `chrome.storage.sync`. No design content is stored or transmitted.
+
+**Remote code**
+
+> No. All executable code is included in the extension package. The extension does not load scripts, stylesheets, or other executable resources from remote servers.
+
+**Data usage / privacy practices**
+
+> The extension does not collect or transmit user data. It does not collect, store, or transmit Canva design content, browsing history, cookies, authentication information, or personal information. It stores only the user’s own layout preferences through `chrome.storage.sync`. No analytics or telemetry are used, and there are no servers or third parties receiving data.
+
+**Least-privilege note:** if the listing does not need non-`www` subdomains, the match pattern can be narrowed to `https://www.canva.com/design/*` (the editor is normally served from `www.canva.com`). If so, update the first sentence of the host justification to `https://www.canva.com/design/*`, rebuild with `npm run build`, and regenerate the zip with `npm run package`. The current shipped manifest keeps `https://*.canva.com/design/*`.
+
+### Chrome submission artifacts
+
+- Upload archive: `artifacts/canva-side-by-side-chrome-0.1.0.zip`
+- Unpacked development output: `dist/chrome/` (`manifest.json`, `content.js`, `content.css`, `icons/`)
+- Source for review if requested: the same repository archive described in the AMO section above; build instructions are under **Development**.
 
 ## Using the control
 
@@ -142,7 +196,7 @@ npm run icons        # regenerate assets/icons/*.png
 - Reload restores mode, Seamless, lock, locked column count, and offset from `chrome.storage.sync`.
 - Unlocking resets the offset, disables Offset again, and restores responsive Auto columns.
 
-```powershell
+```shell
 npm run build
 $env:CHROME_PATH = 'C:\path\to\chrome.exe'   # Chrome for Testing or Chromium
 npm run smoke
