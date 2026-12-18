@@ -135,8 +135,6 @@ npm run package
 
 > The extension does not collect or transmit user data. It does not collect, store, or transmit Canva design content, browsing history, cookies, authentication information, or personal information. It stores only the user’s own layout preferences through `chrome.storage.sync`. No analytics or telemetry are used, and there are no servers or third parties receiving data.
 
-**Least-privilege note:** if the listing does not need non-`www` subdomains, the match pattern can be narrowed to `https://www.canva.com/design/*` (the editor is normally served from `www.canva.com`). If so, update the first sentence of the host justification to `https://www.canva.com/design/*`, rebuild with `npm run build`, and regenerate the zip with `npm run package`. The current shipped manifest keeps `https://*.canva.com/design/*`.
-
 ### Chrome submission artifacts
 
 - Upload archive: `artifacts/canva-side-by-side-chrome-0.1.0.zip`

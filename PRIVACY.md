@@ -1,0 +1,3 @@
+**Data usage / privacy practices**
+
+> The extension does not collect or transmit user data. It does not collect, store, or transmit Canva design content, browsing history, cookies, authentication information, or personal information. It stores only the user’s own layout preferences through `chrome.storage.sync`. No analytics or telemetry are used, and there are no servers or third parties receiving data.
